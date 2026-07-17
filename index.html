@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koyos Studios Playbook — Layman Architecture Dashboard</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN SYSTEM SYSTEM TOKENS (Neo-Technical Flat Cold)
+       ========================================================================== */
+    :root {
+      /* Palette */
+      --color-primary: #FF808B;       /* Vibrant Coral */
+      --color-secondary: #87CEEB;     /* Sky Blue */
+      --color-border: rgba(115, 50, 44, 0.6); /* Muted Deep Rust */
+      --color-border-hover: #FF808B;
+      --color-bg: #000000;            /* Pure Pitch Black */
+      --color-text-main: #FFFFFF;     /* Pure White */
+      --color-text-muted: #888888;
+      
+      /* Font Families */
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: JetBrains Mono, Fira Code, Courier New, monospace;
+
+      /* Spacing Scale */
+      --space-2xs: 4px;
+      --space-xs: 8px;
+      --space-sm: 16px;
+      --space-md: 24px;
+      --space-lg: 32px;
+
+      /* Actor Custom Color Configs */
+      --color-carolina: #87CEEB;
+      --color-carolina-rgb: 135, 206, 235;
+      
+      --color-clara: #FF808B;
+      --color-clara-rgb: 255, 128, 139;
+      
+      --color-carla: #73322C;
+      --color-carla-rgb: 115, 50, 44;
+      
+      --color-alexandre: #FFFFFF;
+      --color-alexandre-rgb: 255, 255, 255;
+    }
+
+    /* Global Reset & Base Styling */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0 !important; /* Strict sharp corners */
+    }
+
+    body {
+      background-color: var(--color-bg);
+      color: var(--color-text-main);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--color-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(115, 50, 44, 0.4);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-primary);
+    }
+
+    /* ==========================================================================
+       2. LAYOUT STRUCTURE
+       ========================================================================== */
+    .dashboard-header {
+      height: 64px;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-md);
+      background-color: var(--color-bg);
+      z-index: 100;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .project-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--color-text-main);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    /* Main Workspace Grid */
+    .dashboard-workspace {
+      display: grid;
+      grid-template-columns: 25% 50% 25%;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Common Column Definitions */
+    .workspace-column {
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--color-bg);
+    }
+
+    .workspace-column:not(:last-child) {
+      border-right: 1px solid var(--color-border);
+    }
+
+    /* Specific Column Adjustments */
+    .column-nav {
+      padding: var(--space-md);
+      gap: var(--space-md);
+    }
+
+    .column-canvas {
+      padding: var(--space-md);
+      gap: var(--space-md);
+      position: relative;
+    }
+
+    .column-context {
+      padding: var(--space-md);
+      gap: var(--space-md);
+    }
+
+    /* Mobile Menu Drawer Toggles */
+    .drawer-toggle-btn {
+      display: none;
+      background: none;
+      border: 1px solid var(--color-border);
+      color: var(--color-text-main);
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: border-color 100ms ease-in-out;
+    }
+
+    .drawer-toggle-btn:hover {
+      border-color: var(--color-primary);
+    }
+
+    /* ==========================================================================
+       3. COMPONENTS & PATTERNS
+       ========================================================================== */
+
+    /* Git Commit Badge */
+    .git-commit-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--color-bg);
+      border: 1px solid var(--color-secondary);
+      padding: 4px var(--space-xs);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-secondary);
+      cursor: copy;
+      user-select: none;
+      transition: border-color 100ms ease-in-out, color 100ms ease-in-out;
+    }
+
+    .git-commit-badge:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+
+    .git-commit-badge.copied {
+      border-color: var(--color-secondary);
+      color: var(--color-secondary);
+    }
+
+    /* Dual-Mode View Switch */
+    .view-mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg);
+      height: 40px;
+    }
+
+    .view-mode-tab {
+      background: none;
+      border: none;
+      color: var(--color-text-main);
+      padding: 0 var(--space-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .view-mode-tab:hover {
+      background: rgba(255, 128, 139, 0.1);
+      color: var(--color-primary);
+    }
+
+    .view-mode-tab.active {
+      background: var(--color-primary);
+      color: var(--color-bg);
+      font-weight: 700;
+    }
+
+    .view-mode-tab:focus-visible {
+      outline: 2px solid var(--color-secondary);
+      outline-offset: 2px;
+    }
+
+    /* Actor Avatar & Filters */
+    .actor-filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--color-text-muted);
+      border-bottom: 1px solid var(--color-border);
+      padding-bottom: var(--space-2xs);
+      margin-bottom: var(--space-xs);
+    }
+
+    .actor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-xs);
+    }
+
+    .actor-avatar-wrapper {
+      position: relative;
+      aspect-ratio: 1;
+      width: 100%;
+    }
+
+    .actor-avatar-card {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--color-border);
+      background-color: var(--color-bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--color-text-main);
+      transition: border-color 100ms ease-in-out, transform 80ms linear, box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .actor-avatar-card:hover {
+      border-color: var(--color-primary);
+    }
+
+    .actor-avatar-card:focus-visible {
+      outline: 2px solid var(--color-secondary);
+      outline-offset: 2px;
+    }
+
+    /* Active Actor States */
+    .actor-avatar-wrapper[data-actor="carolina_mendes"] .actor-avatar-card.active {
+      border-color: var(--color-carolina);
+      color: var(--color-carolina);
+      box-shadow: 0 0 12px rgba(var(--color-carolina-rgb), 0.35);
+      transform: scale(1.02);
+    }
+
+    .actor-avatar-wrapper[data-actor="clara_jung"] .actor-avatar-card.active {
+      border-color: var(--color-clara);
+      color: var(--color-clara);
+      box-shadow: 0 0 12px rgba(var(--color-clara-rgb), 0.35);
+      transform: scale(1.02);
+    }
+
+    .actor-avatar-wrapper[data-actor="carla_dupont"] .actor-avatar-card.active {
+      border-color: var(--color-carla);
+      color: var(--color-carla);
+      box-shadow: 0 0 12px rgba(var(--color-carla-rgb), 0.35);
+      transform: scale(1.02);
+    }
+
+    .actor-avatar-wrapper[data-actor="alexandre_silva"] .actor-avatar-card.active {
+      border-color: var(--color-alexandre);
+      color: var(--color-alexandre);
+      box-shadow: 0 0 12px rgba(var(--color-alexandre-rgb), 0.35);
+      transform: scale(1.02);
+    }
+
+    /* Status dot inside avatar */
+    .actor-status-dot {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      background-color: var(--color-border);
+    }
+
+    .actor-avatar-card.active + .actor-status-dot {
+      background-color: var(--color-secondary);
+    }
+
+    /* File Navigation List */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .file-item {
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--color-bg);
+      border-bottom: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: background 100ms ease-in-out;
+    }
+
+    .file-item:hover {
+      background-color: rgba(115, 50, 44, 0.2);
+    }
+
+    .file-item.selected {
+      background-color: rgba(115, 50, 44, 0.4);
+    }
+
+    .file-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text-main);
+      word-break: break-all;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--color-text-muted);
+    }
+
+    /* File item borders based on author */
+    .file-item[data-author="carolina_mendes"] { border-left: 4px solid var(--color-carolina); }
+    .file-item[data-author="clara_jung"] { border-left: 4px solid var(--color-clara); }
+    .file-item[data-author="carla_dupont"] { border-left: 4px solid var(--color-carla); }
+    .file-item[data-author="alexandre_silva"] { border-left: 4px solid var(--color-alexandre); }
+
+    /* Dynamic Border updates when selected */
+    .file-item[data-author="carolina_mendes"].selected { border-left-color: var(--color-secondary); }
+    .file-item[data-author="clara_jung"].selected { border-left-color: var(--color-primary); }
+
+    /* Status Badges */
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px var(--space-2xs);
+      border: 1px solid transparent;
+    }
+
+    .status-badge.approved {
+      background-color: rgba(135, 206, 235, 0.1);
+      color: var(--color-secondary);
+      border-color: rgba(135, 206, 235, 0.2);
+    }
+
+    .status-badge.under-review {
+      background-color: rgba(255, 128, 139, 0.1);
+      color: var(--color-primary);
+      border-color: rgba(255, 128, 139, 0.2);
+    }
+
+    .status-badge.draft {
+      background-color: rgba(115, 50, 44, 0.1);
+      color: #9c4038;
+      border-color: var(--color-border);
+    }
+
+    /* Diagram Canvas */
+    .diagram-container {
+      border: 1px solid var(--color-border);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--color-bg);
+      position: relative;
+    }
+
+    .diagram-header-bar {
+      height: 36px;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-muted);
+    }
+
+    .diagram-viewport {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: var(--space-md);
+    }
+
+    /* Fallback Diagram Structure */
+    .diagram-fallback {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .fallback-node {
+      border: 1px solid var(--color-border);
+      background-color: var(--color-bg);
+      padding: var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 100ms ease-in-out, background-color 100ms ease-in-out;
+    }
+
+    .fallback-node:hover {
+      border-color: var(--color-primary);
+      background-color: rgba(115, 50, 44, 0.1);
+    }
+
+    .fallback-node.active-actor {
+      border-color: var(--active-actor-color, var(--color-primary));
+      box-shadow: 0 0 10px rgba(var(--active-actor-color-rgb, 255, 128, 139), 0.25);
+    }
+
+    .fallback-arrow {
+      text-align: center;
+      color: var(--color-border);
+      font-size: 14px;
+    }
+
+    /* Interactive SVG node classes */
+    .svg-node {
+      cursor: pointer;
+      transition: fill 150ms cubic-bezier(0.2, 0, 0, 1), stroke 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .svg-node:hover {
+      fill: rgba(115, 50, 44, 0.2) !important;
+      stroke: var(--color-primary) !important;
+    }
+
+    /* Layman Translation Card */
+    .translation-card {
+      border: 1px solid var(--color-border);
+      background-color: var(--color-bg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .translation-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .translation-body {
+      font-size: 14px;
+      color: var(--color-text-main);
+    }
+
+    /* Metric displays */
+    .metric-panel {
+      border: 1px solid var(--color-border);
+      padding: var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--color-secondary);
+    }
+
+    /* Accordions (Details/Summary) */
+    .accordion-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    details.custom-accordion {
+      border: 1px solid var(--color-border);
+      background-color: var(--color-bg);
+    }
+
+    details.custom-accordion summary {
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 13px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      color: var(--color-text-main);
+      user-select: none;
+      transition: background 100ms ease-in-out;
+    }
+
+    details.custom-accordion summary:hover {
+      background-color: rgba(115, 50, 44, 0.2);
+    }
+
+    .accordion-content {
+      padding: var(--space-sm);
+      border-top: 1px solid var(--color-border);
+      font-size: 13px;
+      color: var(--color-text-main);
+    }
+
+    /* ==========================================================================
+       4. INTERACTION SYSTEM STATES (DIMMING & FILTERING)
+       ========================================================================== */
+    .dimmed {
+      opacity: 0.3 !important;
+      pointer-events: none !important;
+    }
+
+    /* Executive vs Engineering mode structural toggles */
+    body.view-executive pre,
+    body.view-executive code:not(p code):not(li code) {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       5. RESPONSIVENESS AND DRAWERS
+       ========================================================================== */
+    @media (max-width: 1023px) {
+      .dashboard-workspace {
+        grid-template-columns: 100%;
+      }
+
+      .drawer-toggle-btn {
+        display: inline-block;
+      }
+
+      /* Sliding Drawers for Navigation and Context columns */
+      .column-nav, .column-context {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 320px;
+        z-index: 90;
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+        box-shadow: 10px 0 25px rgba(0,0,0,0.5);
+      }
+
+      .column-nav {
+        left: 0;
+        transform: translateX(-100%);
+        border-right: 1px solid var(--color-border);
+      }
+
+      .column-context {
+        right: 0;
+        transform: translateX(100%);
+        border-left: 1px solid var(--color-border);
+      }
+
+      /* Expanded drawer state classes */
+      .column-nav.drawer-open {
+        transform: translateX(0);
+      }
+
+      .column-context.drawer-open {
+        transform: translateX(0);
+      }
+
+      /* Backdrop overlay */
+      .drawer-backdrop {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.7);
+        z-index: 80;
+      }
+
+      .drawer-backdrop.active {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body class="view-executive">
+
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="header-left">
+      <button class="drawer-toggle-btn" id="nav-toggle" aria-expanded="false" aria-controls="column-nav" aria-label="Toggle navigation list">Menu</button>
+      <h1 class="project-title">Koyos Studios Playbook</h1>
+    </div>
+    
+    <div class="header-right">
+      <!-- Git Commit Badge -->
+      <button class="git-commit-badge" id="commit-badge" title="Click to copy commit hash" aria-label="Git commit hash">
+        a7b3c21
+      </button>
+
+      <!-- Executive vs Engineering Density Selector -->
+      <div class="view-mode-switch" role="tablist" aria-label="View Density Switcher">
+        <button class="view-mode-tab active" id="mode-exec" role="tab" aria-selected="true" aria-controls="main-workspace">Executive</button>
+        <button class="view-mode-tab" id="mode-eng" role="tab" aria-selected="false" aria-controls="main-workspace">Engineering</button>
+      </div>
+      
+      <button class="drawer-toggle-btn" id="context-toggle" aria-expanded="false" aria-controls="column-context" aria-label="Toggle context panel">Info</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <main class="dashboard-workspace" id="main-workspace">
+    <!-- Backdrop for mobile drawers -->
+    <div class="drawer-backdrop" id="backdrop"></div>
+
+    <!-- Column 1: Navigation -->
+    <section class="workspace-column column-nav" id="column-nav" aria-label="Navigation Panel">
+      
+      <!-- Actor Filters -->
+      <div class="actor-filter-section">
+        <h2 class="section-title">Team Filters</h2>
+        <div class="actor-grid">
+          <div class="actor-avatar-wrapper" data-actor="carolina_mendes">
+            <button class="actor-avatar-card" aria-pressed="false" title="Filter by Carolina Mendes (Requirements)">CM</button>
+            <div class="actor-status-dot"></div>
+          </div>
+          <div class="actor-avatar-wrapper" data-actor="clara_jung">
+            <button class="actor-avatar-card" aria-pressed="false" title="Filter by Clara Jung (UX Strategy)">CJ</button>
+            <div class="actor-status-dot"></div>
+          </div>
+          <div class="actor-avatar-wrapper" data-actor="carla_dupont">
+            <button class="actor-avatar-card" aria-pressed="false" title="Filter by Carla Dupont (Software Design)">CD</button>
+            <div class="actor-status-dot"></div>
+          </div>
+          <div class="actor-avatar-wrapper" data-actor="alexandre_silva">
+            <button class="actor-avatar-card" aria-pressed="false" title="Filter by Alexandre Silva (Developer)">AS</button>
+            <div class="actor-status-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Navigation List -->
+      <div class="file-list-section">
+        <h2 class="section-title">Playbook Files</h2>
+        <div class="file-list" id="nav-file-list">
+          <!-- Dynamically populated from accordions -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 2: Content Canvas -->
+    <section class="workspace-column column-canvas" aria-label="SDLC Diagram Canvas">
+      <div class="diagram-container">
+        <div class="diagram-header-bar">
+          <span>SDLC INTERACTIVE BLUEPRINT</span>
+          <span>OFFLINE SVG CANVAS</span>
+        </div>
+        <div class="diagram-viewport" id="diagram-viewport">
+          <!-- Responsive Interactive SVG flowchart -->
+          <svg viewBox="0 0 800 120" class="sdlc-flowchart" style="width: 100%; height: auto;">
+            <g class="svg-node" data-author="carolina_mendes" tabindex="0">
+              <rect x="10" y="20" width="160" height="60" fill="#000000" stroke="#87CEEB" stroke-width="1"/>
+              <text x="90" y="55" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="12" font-weight="700" text-anchor="middle">1. Discovery</text>
+            </g>
+            <path d="M 170 50 L 210 50" stroke="rgba(115, 50, 44, 0.6)" stroke-width="2" marker-end="url(#arrow)"/>
+            
+            <g class="svg-node" data-author="clara_jung" tabindex="0">
+              <rect x="210" y="20" width="160" height="60" fill="#000000" stroke="#FF808B" stroke-width="1"/>
+              <text x="290" y="55" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="12" font-weight="700" text-anchor="middle">2. UX Strategy</text>
+            </g>
+            <path d="M 370 50 L 410 50" stroke="rgba(115, 50, 44, 0.6)" stroke-width="2" marker-end="url(#arrow)"/>
+            
+            <g class="svg-node" data-author="carla_dupont" tabindex="0">
+              <rect x="410" y="20" width="160" height="60" fill="#000000" stroke="#73322C" stroke-width="1"/>
+              <text x="490" y="55" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="12" font-weight="700" text-anchor="middle">3. Tech Specs</text>
+            </g>
+            <path d="M 570 50 L 610 50" stroke="rgba(115, 50, 44, 0.6)" stroke-width="2" marker-end="url(#arrow)"/>
+            
+            <g class="svg-node" data-author="alexandre_silva" tabindex="0">
+              <rect x="610" y="20" width="160" height="60" fill="#000000" stroke="#FFFFFF" stroke-width="1"/>
+              <text x="690" y="55" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="12" font-weight="700" text-anchor="middle">4. Development</text>
+            </g>
+            
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(115, 50, 44, 0.6)"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 3: Context Panel -->
+    <section class="workspace-column column-context" id="column-context" aria-label="Context and Translation Panel">
+      
+      <!-- Metrics Card -->
+      <div class="metric-panel">
+        <div>
+          <div style="font-size: 11px; font-family: var(--font-mono); color: var(--color-text-muted); text-transform: uppercase;">Sprint Completion</div>
+          <div style="font-size: 13px; color: var(--color-text-main); margin-top: 4px;">Phase Progress Metric</div>
+        </div>
+        <span class="metric-value" id="completion-percentage">---</span>
+      </div>
+
+      <!-- Layman Translation Card -->
+      <div class="translation-card">
+        <h3 class="translation-title" id="translation-title">Product Architecture Overview</h3>
+        <div class="translation-body" id="translation-body">
+          Select a file or stage from the workspace navigation to read the layman-friendly system analysis here.
+        </div>
+      </div>
+
+      <!-- Anatomy Accordions -->
+      <div class="accordion-group-section">
+        <h2 class="section-title">Architectural Anatomy</h2>
+        <div class="accordion-group" id="anatomy-accordions">
+          <!-- Accordions populated with real project documentation blocks -->
+          <details class="custom-accordion" data-filepath="templates/Product/1 - Problem Discovery.md" data-author="carolina_mendes" data-status="APPROVED" data-last-updated="2026-06-21">
+            <summary>1 - Problem Discovery.md</summary>
+            <div class="accordion-content">
+              <h3>Product Problem Discovery</h3>
+              <p>This file establishes the core problem space for the product. It translates developer issues into a clear business justification, ensuring that our technical sprint resolves real-world friction and satisfies our main investment partners.</p>
+            </div>
+          </details>
+          <details class="custom-accordion" data-filepath="context/design/docs/01_ux_strategy_brief.md" data-author="clara_jung" data-status="APPROVED" data-last-updated="2026-06-21">
+            <summary>01_ux_strategy_brief.md</summary>
+            <div class="accordion-content">
+              <h3>UX Strategy & DNA Brief</h3>
+              <p>Defines the user experience goals and strategic positioning of the dashboard. Translated to laymen: this acts as our blueprint for making sure the user is highly engaged, using clean modern design systems and absolute clear navigation paths.</p>
+            </div>
+          </details>
+          <details class="custom-accordion" data-filepath="context/design/docs/02_user_interaction_flows.md" data-author="clara_jung" data-status="UNDER_REVIEW" data-last-updated="2026-06-21">
+            <summary>02_user_interaction_flows.md</summary>
+            <div class="accordion-content">
+              <h3>User Interaction Flows</h3>
+              <p>Specifies the precise interactive logic and states when users toggle views or filters. This prevents dead-ends on mobile screens and ensures standard fluid performance for recruiters analyzing our delivery history.</p>
+            </div>
+          </details>
+          <details class="custom-accordion" data-filepath="templates/Software Engineering/1 - Software Design Document.md" data-author="carla_dupont" data-status="DRAFT" data-last-updated="2026-06-21">
+            <summary>1 - Software Design Document.md</summary>
+            <div class="accordion-content">
+              <h3>Software Design Specifications</h3>
+              <p>Architectural outline setting core limits on backend calls. It acts as our architectural insurance policy: preventing over-engineering and defining interfaces that keep our codebase clean, scalable, and decoupled.</p>
+            </div>
+          </details>
+          <details class="custom-accordion" data-filepath="templates/Software Engineering/2 - Implementation Flow.md" data-author="alexandre_silva" data-status="DRAFT" data-last-updated="2026-06-21">
+            <summary>2 - Implementation Flow.md</summary>
+            <div class="accordion-content">
+              <h3>Execution & TDD Guide</h3>
+              <p>Manual for building software safely. For recruiters, it highlights our strict commitment to quality control by ensuring all production code is tested first (TDD) and verified before merging.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ==========================================================================
+       6. INTERACTIVITY & FILTERING ENGINE
+       ========================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      
+      // Cache DOM references
+      const body = document.body;
+      const commitBadge = document.getElementById("commit-badge");
+      const modeExecBtn = document.getElementById("mode-exec");
+      const modeEngBtn = document.getElementById("mode-eng");
+      const actorCards = document.querySelectorAll(".actor-avatar-card");
+      const completionPercentage = document.getElementById("completion-percentage");
+      const translationTitle = document.getElementById("translation-title");
+      const translationBody = document.getElementById("translation-body");
+      
+      // Mobile Drawer references
+      const navToggle = document.getElementById("nav-toggle");
+      const contextToggle = document.getElementById("context-toggle");
+      const columnNav = document.getElementById("column-nav");
+      const columnContext = document.getElementById("column-context");
+      const backdrop = document.getElementById("backdrop");
+
+      const navFileList = document.getElementById("nav-file-list");
+      const anatomyContainer = document.getElementById("anatomy-accordions");
+
+      // App state
+      let activeActor = null;
+      let activeViewMode = "Executive"; // Executive or Engineering
+
+      // Default mock fallback values if template placeholder rendering is skipped or offline
+      const defaultCommitHash = "a7b3c21";
+      const defaultProgressValue = "65.4%";
+
+      // Initial checks and layout fallbacks
+      if (commitBadge.textContent.trim() === "" || commitBadge.textContent.includes("KYS_GIT_COMMIT")) {
+        commitBadge.textContent = defaultCommitHash;
+      }
+      completionPercentage.textContent = defaultProgressValue;
+
+      /* --- Helper metadata parsers --- */
+      function detectAuthor(text) {
+        const lower = text.toLowerCase();
+        if (lower.includes("carolina") || lower.includes("mendes")) return "carolina_mendes";
+        if (lower.includes("clara") || lower.includes("jung") || lower.includes("vicente") || lower.includes("lux")) return "clara_jung";
+        if (lower.includes("carla") || lower.includes("dupont")) return "carla_dupont";
+        if (lower.includes("alexandre") || lower.includes("silva")) return "alexandre_silva";
+        return "alexandre_silva"; // Default
+      }
+
+      function detectStatus(text) {
+        const upper = text.toUpperCase();
+        if (upper.includes("APPROVED") || upper.includes("APROVADO")) return "APPROVED";
+        if (upper.includes("UNDER_REVIEW") || upper.includes("REVISANDO") || upper.includes("REVISÃO")) return "UNDER_REVIEW";
+        return "DRAFT"; // Default
+      }
+
+      function detectDate(text) {
+        const dateMatch = text.match(/\d{4}-\d{2}-\d{2}/);
+        return dateMatch ? dateMatch[0] : null;
+      }
+
+      /* --- Dynamic Navigation Builder --- */
+      function buildDynamicFileList() {
+        navFileList.innerHTML = "";
+        const accordions = anatomyContainer.querySelectorAll("details.custom-accordion, details");
+        
+        if (accordions.length === 0) {
+          navFileList.innerHTML = `<div style="padding: var(--space-sm); font-size: 13px; color: var(--color-text-muted); text-align: center;">No playbook files found.</div>`;
+          return;
+        }
+
+        accordions.forEach((details) => {
+          const summaryEl = details.querySelector("summary");
+          if (!summaryEl) return;
+
+          const filepath = details.getAttribute("data-filepath") || summaryEl.textContent.trim();
+          const filename = filepath.split("/").pop().split("\\").pop();
+
+          const author = details.getAttribute("data-author") || detectAuthor(details.textContent + " " + summaryEl.textContent);
+          const status = details.getAttribute("data-status") || detectStatus(details.textContent);
+          const lastUpdated = details.getAttribute("data-last-updated") || detectDate(details.textContent) || "2026-06-21";
+
+          // Ensure attributes are synchronized on details elements
+          details.setAttribute("data-filepath", filepath);
+          details.setAttribute("data-author", author);
+          details.setAttribute("data-status", status);
+
+          const authorDisplayNames = {
+            carolina_mendes: "Carolina Mendes",
+            clara_jung: "Clara Jung",
+            carla_dupont: "Carla Dupont",
+            alexandre_silva: "Alexandre Silva"
+          };
+          const authorDisplay = authorDisplayNames[author] || author.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+          const statusClass = status.toLowerCase().replace(/_/g, "-");
+          const statusDisplay = status.replace(/_/g, " ");
+
+          const fileItem = document.createElement("div");
+          fileItem.className = "file-item";
+          fileItem.setAttribute("data-author", author);
+          fileItem.setAttribute("data-status", status);
+          fileItem.setAttribute("data-filepath", filepath);
+          fileItem.setAttribute("tabindex", "0");
+
+          fileItem.innerHTML = `
+            <div class="file-item-header">
+              <span class="file-name">${filename}</span>
+              <span class="status-badge ${statusClass}">${statusDisplay}</span>
+            </div>
+            <div class="file-meta">
+              <span>${authorDisplay}</span>
+              <span>${lastUpdated}</span>
+            </div>
+          `;
+
+          navFileList.appendChild(fileItem);
+        });
+      }
+
+      // Build file navigation list on load
+      buildDynamicFileList();
+
+      /* --- File Item Click Event Delegation --- */
+      navFileList.addEventListener("click", (e) => {
+        const item = e.target.closest(".file-item");
+        if (!item) return;
+
+        document.querySelectorAll(".file-item").forEach(i => i.classList.remove("selected"));
+        item.classList.add("selected");
+
+        const filepath = item.getAttribute("data-filepath");
+        const filename = item.querySelector(".file-name").textContent.trim();
+
+        // Find corresponding accordion details
+        const accordions = document.querySelectorAll("#anatomy-accordions details");
+        accordions.forEach(d => {
+          if (d.getAttribute("data-filepath") === filepath) {
+            d.setAttribute("open", "true");
+            d.scrollIntoView({ behavior: "smooth", block: "start" });
+            
+            // Update translation card
+            translationTitle.textContent = filename.replace(/\.[^/.]+$/, "");
+            const contentEl = d.querySelector(".accordion-content") || d;
+            translationBody.innerHTML = contentEl.innerHTML;
+          } else if (activeViewMode !== "Engineering") {
+            d.removeAttribute("open");
+          }
+        });
+      });
+
+      /* --- Clipboard Helper --- */
+      commitBadge.addEventListener("click", () => {
+        const textToCopy = commitBadge.textContent.trim();
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          const originalText = commitBadge.textContent;
+          commitBadge.textContent = "Copied! ✓";
+          commitBadge.classList.add("copied");
+          
+          setTimeout(() => {
+            commitBadge.textContent = originalText;
+            commitBadge.classList.remove("copied");
+          }, 1500);
+        }).catch(err => {
+          console.error("Could not copy commit hash:", err);
+        });
+      });
+
+      /* --- View Mode Switch (Executive vs Engineering) --- */
+      function setViewMode(mode) {
+        activeViewMode = mode;
+        localStorage.setItem("kys_view_mode", mode);
+
+        if (mode === "Executive") {
+          body.classList.add("view-executive");
+          body.classList.remove("view-engineering");
+          modeExecBtn.classList.add("active");
+          modeExecBtn.setAttribute("aria-selected", "true");
+          modeEngBtn.classList.remove("active");
+          modeEngBtn.setAttribute("aria-selected", "false");
+          
+          // Collapse all details elements in executive mode
+          document.querySelectorAll("details.custom-accordion").forEach(details => {
+            details.removeAttribute("open");
+          });
+        } else {
+          body.classList.remove("view-executive");
+          body.classList.add("view-engineering");
+          modeExecBtn.classList.remove("active");
+          modeExecBtn.setAttribute("aria-selected", "false");
+          modeEngBtn.classList.add("active");
+          modeEngBtn.setAttribute("aria-selected", "true");
+          
+          // Expand all details elements in engineering mode
+          document.querySelectorAll("details.custom-accordion").forEach(details => {
+            details.setAttribute("open", "true");
+          });
+        }
+      }
+
+      modeExecBtn.addEventListener("click", () => setViewMode("Executive"));
+      modeEngBtn.addEventListener("click", () => setViewMode("Engineering"));
+
+      /* --- Actor Filter Logic --- */
+      function filterByActor(actorName) {
+        activeActor = actorName;
+        localStorage.setItem("kys_selected_actor", actorName || "");
+
+        // 1. Update active/inactive avatar buttons
+        actorCards.forEach(card => {
+          const wrapper = card.closest(".actor-avatar-wrapper");
+          const cardActor = wrapper.getAttribute("data-actor");
+          if (!actorName) {
+            card.classList.remove("active");
+            card.setAttribute("aria-pressed", "false");
+            wrapper.classList.remove("dimmed");
+          } else if (cardActor === actorName) {
+            card.classList.add("active");
+            card.setAttribute("aria-pressed", "true");
+            wrapper.classList.remove("dimmed");
+          } else {
+            card.classList.remove("active");
+            card.setAttribute("aria-pressed", "false");
+            wrapper.classList.add("dimmed");
+          }
+        });
+
+        // 2. Dim files & interactive nodes not matching selected actor
+        const elementsToFilter = [
+          ...document.querySelectorAll(".file-item"),
+          ...document.querySelectorAll(".fallback-node"),
+          ...document.querySelectorAll(".svg-node"),
+          ...document.querySelectorAll("[data-author]")
+        ];
+
+        elementsToFilter.forEach(el => {
+          const author = el.getAttribute("data-author") || el.getAttribute("author");
+          if (!actorName) {
+            el.classList.remove("dimmed");
+          } else if (author === actorName) {
+            el.classList.remove("dimmed");
+          } else {
+            el.classList.add("dimmed");
+          }
+        });
+      }
+
+      actorCards.forEach(card => {
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const wrapper = card.closest(".actor-avatar-wrapper");
+          const actor = wrapper.getAttribute("data-actor");
+          
+          if (activeActor === actor) {
+            filterByActor(null);
+          } else {
+            filterByActor(actor);
+          }
+        });
+      });
+
+      // Reset filter on clicking backdrop, blank area or pressing ESC
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          filterByActor(null);
+          closeDrawers();
+        }
+      });
+
+      document.getElementById("main-workspace").addEventListener("click", (e) => {
+        if (e.target === document.getElementById("main-workspace") || e.target === backdrop) {
+          filterByActor(null);
+          closeDrawers();
+        }
+      });
+
+      /* --- Tablet/Mobile Drawer Functionality --- */
+      function openDrawer(column, button) {
+        column.classList.add("drawer-open");
+        backdrop.classList.add("active");
+        button.setAttribute("aria-expanded", "true");
+      }
+
+      function closeDrawers() {
+        columnNav.classList.remove("drawer-open");
+        columnContext.classList.remove("drawer-open");
+        backdrop.classList.remove("active");
+        navToggle.setAttribute("aria-expanded", "false");
+        contextToggle.setAttribute("aria-expanded", "false");
+      }
+
+      navToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (columnNav.classList.contains("drawer-open")) {
+          closeDrawers();
+        } else {
+          closeDrawers();
+          openDrawer(columnNav, navToggle);
+        }
+      });
+
+      contextToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (columnContext.classList.contains("drawer-open")) {
+          closeDrawers();
+        } else {
+          closeDrawers();
+          openDrawer(columnContext, contextToggle);
+        }
+      });
+
+      backdrop.addEventListener("click", closeDrawers);
+
+      /* --- Load Stored Preferences --- */
+      const storedActor = localStorage.getItem("kys_selected_actor");
+      if (storedActor) {
+        filterByActor(storedActor);
+      }
+
+      const storedViewMode = localStorage.getItem("kys_view_mode");
+      if (storedViewMode) {
+        setViewMode(storedViewMode);
+      } else {
+        setViewMode("Executive");
+      }
+    });
+  </script>
+</body>
+</html>
